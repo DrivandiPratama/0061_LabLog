@@ -6,8 +6,13 @@ import com.example.lablog.model.RegisterRequest
 import com.example.lablog.model.RegisterResponse
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
 
+data class HealthResponse(
+    val status: String,
+    val message: String
+)
 interface AuthApiService {
 
     @POST("api/auth/register")
@@ -19,4 +24,7 @@ interface AuthApiService {
     suspend fun login(
         @Body request: LoginRequest
     ): Response<LoginResponse>
+
+    @GET("api/health")
+    suspend fun checkHealth(): Response<HealthResponse>
 }

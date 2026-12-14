@@ -57,4 +57,6 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp)
+
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
 }
