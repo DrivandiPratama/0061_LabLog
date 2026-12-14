@@ -13,7 +13,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.lablog.data.TokenManager
 import kotlinx.coroutines.flow.first
-
 data class AuthUiState(
     val isLoading: Boolean = false,
     val pesan: String = "",
@@ -31,12 +30,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = AuthRepository()
     private val tokenManager = TokenManager(application)
 
+    var uiState by mutableStateOf(AuthUiState())
+        private set
+
     init {
         cekStatusLogin()
     }
-
-    var uiState by mutableStateOf(AuthUiState())
-        private set
 
     fun login(email: String, password: String) {
         viewModelScope.launch {
@@ -165,6 +164,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     sudahLogin = false
                 )
             }
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            tokenManager.clearTokens()
+            uiState = AuthUiState()
         }
     }
 }

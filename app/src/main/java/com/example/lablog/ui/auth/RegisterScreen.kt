@@ -132,6 +132,12 @@ fun RegisterScreen(
                     nama.isBlank() ->
                         pesanError = "Nama lengkap harus diisi"
 
+                    nama.trim().length < 2 ->
+                        pesanError = "Nama minimal 2 karakter"
+
+                    !nama.trim().matches(Regex("[\\p{L}]+(?:[ '\\-][\\p{L}]+)*")) ->
+                        pesanError = "Nama hanya boleh berisi huruf, spasi, atau tanda hubung"
+
                     email.isBlank() ->
                         pesanError = "Email harus diisi"
 
