@@ -3,7 +3,6 @@ package com.example.lablog.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lablog.data.AuthRepository
 import com.example.lablog.model.LoginRequest
@@ -13,6 +12,7 @@ import org.json.JSONObject
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.lablog.data.TokenManager
+import kotlinx.coroutines.flow.first
 
 data class AuthUiState(
     val isLoading: Boolean = false,
@@ -21,13 +21,19 @@ data class AuthUiState(
     val registerBerhasil: Boolean = false,
     val accessToken: String? = null,
     val refreshToken: String? = null,
-    val nama: String? = null
+    val nama: String? = null,
+    val sedangMemeriksaSesi: Boolean = false,
+    val sudahLogin: Boolean = false
 )
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = AuthRepository()
     private val tokenManager = TokenManager(application)
+
+    init {
+        cekStatusLogin()
+    }
 
     var uiState by mutableStateOf(AuthUiState())
         private set
@@ -56,7 +62,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             loginBerhasil = true,
                             accessToken = hasil.data.accessToken,
                             refreshToken = hasil.data.refreshToken,
-                            nama = hasil.data.nama
+                                nama = hasil.data.nama,
+                            sudahLogin = true
                         )
                     } else {
                         uiState = AuthUiState(
@@ -139,5 +146,25 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetState() {
         uiState = AuthUiState()
+    }
+
+    fun cekStatusLogin() {
+        viewModelScope.launch {
+            uiState = uiState.copy(sedangMemeriksaSesi = true)
+
+            try {
+                val token = tokenManager.accessToken.first()
+
+                uiState = uiState.copy(
+                    sedangMemeriksaSesi = false,
+                    sudahLogin = !token.isNullOrBlank()
+                )
+            } catch (e: Exception) {
+                uiState = uiState.copy(
+                    sedangMemeriksaSesi = false,
+                    sudahLogin = false
+                )
+            }
+        }
     }
 }
