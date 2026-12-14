@@ -10,6 +10,9 @@ import com.example.lablog.model.LoginRequest
 import com.example.lablog.model.RegisterRequest
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import com.example.lablog.data.TokenManager
 
 data class AuthUiState(
     val isLoading: Boolean = false,
@@ -21,9 +24,10 @@ data class AuthUiState(
     val nama: String? = null
 )
 
-class AuthViewModel : ViewModel() {
+class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = AuthRepository()
+    private val tokenManager = TokenManager(application)
 
     var uiState by mutableStateOf(AuthUiState())
         private set
@@ -41,6 +45,12 @@ class AuthViewModel : ViewModel() {
                     val hasil = response.body()
 
                     if (hasil != null && hasil.status == "success") {
+
+                        tokenManager.saveTokens(
+                            accessToken = hasil.data.accessToken,
+                            refreshToken = hasil.data.refreshToken
+                        )
+
                         uiState = AuthUiState(
                             pesan = hasil.message,
                             loginBerhasil = true,
