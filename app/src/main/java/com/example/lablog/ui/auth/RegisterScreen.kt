@@ -10,6 +10,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.lablog.viewmodel.AuthViewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.ui.text.input.VisualTransformation
 
 @Composable
 fun RegisterScreen(
@@ -21,6 +25,8 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var konfirmasiPassword by remember { mutableStateOf("") }
     var pesanError by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var konfirmasiVisible by remember { mutableStateOf(false) }
 
     val uiState = authViewModel.uiState
 
@@ -67,7 +73,25 @@ fun RegisterScreen(
             onValueChange = { password = it },
             label = { Text("Password") },
             modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation()
+            visualTransformation = if (passwordVisible) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
+            trailingIcon = {
+                IconButton(onClick = {
+                    passwordVisible = !passwordVisible
+                }) {
+                    Icon(
+                        imageVector = if (passwordVisible) {
+                            Icons.Filled.VisibilityOff
+                        } else {
+                            Icons.Filled.Visibility
+                        },
+                        contentDescription = "Tampilkan password"
+                    )
+                }
+            }
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -77,7 +101,25 @@ fun RegisterScreen(
             onValueChange = { konfirmasiPassword = it },
             label = { Text("Konfirmasi Password") },
             modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation()
+            visualTransformation = if (konfirmasiVisible) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
+            trailingIcon = {
+                IconButton(onClick = {
+                    konfirmasiVisible = !konfirmasiVisible
+                }) {
+                    Icon(
+                        imageVector = if (konfirmasiVisible) {
+                            Icons.Filled.VisibilityOff
+                        } else {
+                            Icons.Filled.Visibility
+                        },
+                        contentDescription = "Tampilkan konfirmasi password"
+                    )
+                }
+            }
         )
 
         Spacer(modifier = Modifier.height(20.dp))
