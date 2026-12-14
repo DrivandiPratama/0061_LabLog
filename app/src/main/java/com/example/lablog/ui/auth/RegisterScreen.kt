@@ -9,10 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.lablog.viewmodel.AuthViewModel
 
 @Composable
 fun RegisterScreen(
-    onRegisterClick: () -> Unit = {},
+    authViewModel: AuthViewModel,
     onLoginClick: () -> Unit = {}
 ) {
     var nama by remember { mutableStateOf("") }
@@ -20,7 +21,8 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var konfirmasiPassword by remember { mutableStateOf("") }
     var pesanError by remember { mutableStateOf("") }
-    var pesanSukses by remember { mutableStateOf("") }
+
+    val uiState = authViewModel.uiState
 
     Column(
         modifier = Modifier
@@ -31,12 +33,11 @@ fun RegisterScreen(
     ) {
         Text(
             text = "Buat Akun LabLog",
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineLarge
         )
 
         Spacer(modifier = Modifier.height(8.dp))
-
-        Text(text = "Daftar untuk mulai mencatat praktikum")
+        Text("Daftar untuk mulai mencatat praktikum")
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -79,57 +80,80 @@ fun RegisterScreen(
             visualTransformation = PasswordVisualTransformation()
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Button(
             onClick = {
                 pesanError = ""
-                pesanSukses = ""
 
                 when {
-                    nama.isBlank() -> {
+                    nama.isBlank() ->
                         pesanError = "Nama lengkap harus diisi"
-                    }
-                    email.isBlank() -> {
+
+                    email.isBlank() ->
                         pesanError = "Email harus diisi"
-                    }
-                    !email.contains("@") -> {
+
+                    !email.contains("@") ->
                         pesanError = "Format email tidak valid"
-                    }
-                    password.isBlank() -> {
+
+                    password.isBlank() ->
                         pesanError = "Password harus diisi"
-                    }
-                    konfirmasiPassword.isBlank() -> {
+
+                    konfirmasiPassword.isBlank() ->
                         pesanError = "Konfirmasi password harus diisi"
-                    }
-                    password != konfirmasiPassword -> {
+
+                    password != konfirmasiPassword ->
                         pesanError = "Password tidak cocok"
-                    }
+
                     else -> {
-                        pesanSukses = "Validasi berhasil! Data siap didaftarkan."
+                        authViewModel.register(
+                            nama,
+                            email,
+                            password,
+                            konfirmasiPassword
+                        )
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !uiState.isLoading
         ) {
-            Text("Daftar")
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Daftar")
+            }
         }
 
         if (pesanError.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = pesanError,
                 color = MaterialTheme.colorScheme.error
             )
         }
 
-        if (pesanSukses.isNotEmpty()) {
+        if (uiState.pesan.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = pesanSukses,
-                color = MaterialTheme.colorScheme.primary
+                text = uiState.pesan,
+                color = if (uiState.registerBerhasil) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
             )
         }
 
-        TextButton(onClick = onLoginClick) {
+        TextButton(
+            onClick = {
+                authViewModel.resetState()
+                onLoginClick()
+            }
+        ) {
             Text("Sudah punya akun? Login")
         }
     }

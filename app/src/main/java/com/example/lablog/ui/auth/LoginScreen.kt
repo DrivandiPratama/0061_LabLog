@@ -9,14 +9,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.lablog.viewmodel.AuthViewModel
 
 @Composable
 fun LoginScreen(
-    onLoginClick: () -> Unit = {},
+    authViewModel: AuthViewModel,
     onRegisterClick: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+
+    val uiState = authViewModel.uiState
 
     Column(
         modifier = Modifier
@@ -32,9 +35,7 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = "Logbook Praktikum Mahasiswa"
-        )
+        Text("Logbook Praktikum Mahasiswa")
 
         Spacer(modifier = Modifier.height(32.dp))
 
@@ -61,15 +62,36 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = onLoginClick,
-            modifier = Modifier.fillMaxWidth()
+            onClick = {
+                authViewModel.login(email, password)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !uiState.isLoading
         ) {
-            Text("Login")
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Login")
+            }
         }
 
-        TextButton(
-            onClick = onRegisterClick
-        ) {
+        if (uiState.pesan.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = uiState.pesan,
+                color = if (uiState.loginBerhasil) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
+        }
+
+        TextButton(onClick = onRegisterClick) {
             Text("Belum punya akun? Daftar")
         }
     }
