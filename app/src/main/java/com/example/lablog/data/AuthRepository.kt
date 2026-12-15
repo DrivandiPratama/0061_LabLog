@@ -5,6 +5,8 @@ import com.example.lablog.model.LoginResponse
 import com.example.lablog.model.RegisterRequest
 import com.example.lablog.model.RegisterResponse
 import retrofit2.Response
+import com.example.lablog.model.RefreshRequest
+import com.example.lablog.model.RefreshResponse
 
 class AuthRepository {
 
@@ -16,5 +18,9 @@ class AuthRepository {
 
     suspend fun register(request: RegisterRequest): Response<RegisterResponse> {
         return api.register(request)
+    }
+
+    suspend fun refreshToken(request: RefreshRequest): Response<RefreshResponse> {
+        return api.refreshToken(request)
     }
 }

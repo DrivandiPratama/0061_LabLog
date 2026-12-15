@@ -13,6 +13,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.lablog.data.TokenManager
 import kotlinx.coroutines.flow.first
+import com.example.lablog.model.RefreshRequest
 data class AuthUiState(
     val isLoading: Boolean = false,
     val pesan: String = "",
@@ -152,17 +153,52 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             uiState = uiState.copy(sedangMemeriksaSesi = true)
 
             try {
-                val token = tokenManager.accessToken.first()
+                // Membaca Refresh Token dari DataStore
+                val token = tokenManager.refreshToken.first()
 
-                uiState = uiState.copy(
-                    sedangMemeriksaSesi = false,
-                    sudahLogin = !token.isNullOrBlank()
+                if (token.isNullOrBlank()) {
+                    tokenManager.clearTokens()
+
+                    uiState = AuthUiState(
+                        sedangMemeriksaSesi = false,
+                        sudahLogin = false
+                    )
+                    return@launch
+                }
+
+                // Meminta Access Token baru ke backend
+                val response = repository.refreshToken(
+                    RefreshRequest(token)
                 )
+
+                if (response.isSuccessful) {
+                    val hasil = response.body()
+
+                    if (hasil != null && hasil.accessToken.isNotBlank()) {
+                        // Menyimpan Access Token baru
+                        tokenManager.saveTokens(
+                            accessToken = hasil.accessToken,
+                            refreshToken = token
+                        )
+
+                        uiState = uiState.copy(
+                            sedangMemeriksaSesi = false,
+                            sudahLogin = true,
+                            accessToken = hasil.accessToken,
+                            refreshToken = token
+                        )
+                    } else {
+                        tokenManager.clearTokens()
+                        uiState = AuthUiState()
+                    }
+                } else {
+                    tokenManager.clearTokens()
+                    uiState = AuthUiState()
+                }
+
             } catch (e: Exception) {
-                uiState = uiState.copy(
-                    sedangMemeriksaSesi = false,
-                    sudahLogin = false
-                )
+                tokenManager.clearTokens()
+                uiState = AuthUiState()
             }
         }
     }

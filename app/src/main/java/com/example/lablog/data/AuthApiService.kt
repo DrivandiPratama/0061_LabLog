@@ -8,6 +8,8 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import com.example.lablog.model.RefreshRequest
+import com.example.lablog.model.RefreshResponse
 
 data class HealthResponse(
     val status: String,
@@ -27,4 +29,9 @@ interface AuthApiService {
 
     @GET("api/health")
     suspend fun checkHealth(): Response<HealthResponse>
+
+    @POST("api/auth/refresh")
+    suspend fun refreshToken(
+        @Body request: RefreshRequest
+    ): Response<RefreshResponse>
 }
