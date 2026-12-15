@@ -84,8 +84,10 @@ class SesiPraktikumViewModel(application: Application) :
             return
         }
 
-        if (pertemuan < 1) {
-            uiState = uiState.copy(pesanForm = "Nomor pertemuan minimal 1.")
+        if (pertemuan !in 1..16) {
+            uiState = uiState.copy(
+                pesanForm = "Nomor pertemuan harus antara 1 sampai 16."
+            )
             return
         }
 
@@ -170,8 +172,10 @@ class SesiPraktikumViewModel(application: Application) :
             return
         }
 
-        if (pertemuan < 1) {
-            uiState = uiState.copy(pesanForm = "Nomor pertemuan minimal 1.")
+        if (pertemuan !in 1..16) {
+            uiState = uiState.copy(
+                pesanForm = "Nomor pertemuan harus antara 1 sampai 16."
+            )
             return
         }
 

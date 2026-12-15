@@ -1,4 +1,3 @@
-
 package com.example.lablog.ui
 
 import androidx.compose.foundation.layout.*
@@ -16,6 +15,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lablog.model.SesiPraktikum
 import com.example.lablog.viewmodel.SesiPraktikumViewModel
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.SelectableDates
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,6 +45,32 @@ fun SesiPraktikumScreen(
     var tanggal by remember { mutableStateOf("") }
     var pertemuan by remember { mutableStateOf("") }
     var deskripsi by remember { mutableStateOf("") }
+    var tampilDatePicker by remember { mutableStateOf(false) }
+    var dropdownPertemuan by remember { mutableStateOf(false) }
+
+    val hariIni = Calendar.getInstance()
+
+    val batasTanggalUtc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        set(Calendar.YEAR, hariIni.get(Calendar.YEAR))
+        set(Calendar.MONTH, hariIni.get(Calendar.MONTH))
+        set(Calendar.DAY_OF_MONTH, hariIni.get(Calendar.DAY_OF_MONTH))
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    val datePickerState = rememberDatePickerState(
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                return utcTimeMillis <= batasTanggalUtc
+            }
+
+            override fun isSelectableYear(year: Int): Boolean {
+                return year <= hariIni.get(Calendar.YEAR)
+            }
+        }
+    )
 
     LaunchedEffect(idMataPraktikum) {
         sesiViewModel.ambilSesiPraktikum(idMataPraktikum)
@@ -150,14 +186,67 @@ fun SesiPraktikumScreen(
                     )
                     OutlinedTextField(
                         value = tanggal,
-                        onValueChange = { tanggal = it },
-                        label = { Text("Tanggal (YYYY-MM-DD)") }
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Tanggal Praktikum") },
+                        placeholder = { Text("Pilih tanggal") },
+                        trailingIcon = {
+                            IconButton(onClick = { tampilDatePicker = true }) {
+                                Icon(
+                                    Icons.Default.DateRange,
+                                    contentDescription = "Pilih tanggal"
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { tampilDatePicker = true }
                     )
-                    OutlinedTextField(
-                        value = pertemuan,
-                        onValueChange = { pertemuan = it.filter(Char::isDigit) },
-                        label = { Text("Nomor Pertemuan") }
-                    )
+                    Box {
+                        OutlinedTextField(
+                            value = if (pertemuan.isNotBlank()) {
+                                "Pertemuan $pertemuan"
+                            } else {
+                                ""
+                            },
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Nomor Pertemuan") },
+                            placeholder = { Text("Pilih pertemuan") },
+                            trailingIcon = {
+                                IconButton(onClick = {
+                                    dropdownPertemuan = true
+                                }) {
+                                    Icon(
+                                        Icons.Default.ArrowDropDown,
+                                        contentDescription = "Pilih pertemuan"
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    dropdownPertemuan = true
+                                }
+                        )
+
+                        DropdownMenu(
+                            expanded = dropdownPertemuan,
+                            onDismissRequest = {
+                                dropdownPertemuan = false
+                            }
+                        ) {
+                            (1..16).forEach { nomor ->
+                                DropdownMenuItem(
+                                    text = { Text("Pertemuan $nomor") },
+                                    onClick = {
+                                        pertemuan = nomor.toString()
+                                        dropdownPertemuan = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = deskripsi,
                         onValueChange = { deskripsi = it },
@@ -212,6 +301,43 @@ fun SesiPraktikumScreen(
                 }
             }
         )
+    }
+
+    if (tampilDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = {
+                tampilDatePicker = false
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val formatter = SimpleDateFormat(
+                                "yyyy-MM-dd",
+                                Locale.US
+                            ).apply {
+                                timeZone = TimeZone.getTimeZone("UTC")
+                            }
+
+                            tanggal = formatter.format(millis)
+                        }
+
+                        tampilDatePicker = false
+                    }
+                ) {
+                    Text("Pilih")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { tampilDatePicker = false }
+                ) {
+                    Text("Batal")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
     }
 
     tampilKonfirmasiHapus?.let { sesi ->

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import com.example.lablog.ui.MataPraktikumScreen
 import com.example.lablog.ui.DetailMataPraktikumScreen
 import androidx.compose.runtime.getValue
+import com.example.lablog.ui.SesiPraktikumScreen
 
 @Composable
 fun AppNavigation() {
@@ -125,6 +126,33 @@ fun AppNavigation() {
                     idMataPraktikum = id,
                     namaMataPraktikum = nama,
                     deskripsi = deskripsi,
+                    onKembali = {
+                        navController.popBackStack()
+                    },
+                    onSesiPraktikum = { idMata, namaMata ->
+                        navController.currentBackStackEntry?.savedStateHandle?.set(
+                            "namaMataPraktikum",
+                            namaMata
+                        )
+                        navController.navigate("sesi-praktikum/$idMata")
+                    }
+                )
+            }
+        }
+
+        composable("sesi-praktikum/{id}") { backStackEntry ->
+            val id = backStackEntry.arguments
+                ?.getString("id")
+                ?.toIntOrNull()
+
+            val nama = navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("namaMataPraktikum") ?: ""
+
+            if (id != null) {
+                SesiPraktikumScreen(
+                    idMataPraktikum = id,
+                    namaMataPraktikum = nama,
                     onKembali = {
                         navController.popBackStack()
                     }

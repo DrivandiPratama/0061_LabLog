@@ -12,14 +12,13 @@ fun DetailMataPraktikumScreen(
     idMataPraktikum: Int,
     namaMataPraktikum: String,
     deskripsi: String,
-    onKembali: () -> Unit
+    onKembali: () -> Unit,
+    onSesiPraktikum: (Int, String) -> Unit
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text(namaMataPraktikum)
-                },
+                title = { Text(namaMataPraktikum) },
                 navigationIcon = {
                     TextButton(onClick = onKembali) {
                         Text("Kembali")
@@ -47,6 +46,7 @@ fun DetailMataPraktikumScreen(
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
+
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
@@ -57,7 +57,9 @@ fun DetailMataPraktikumScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Button(
-                onClick = {},
+                onClick = {
+                    onSesiPraktikum(idMataPraktikum, namaMataPraktikum)
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Sesi Praktikum")
