@@ -12,3 +12,14 @@ data class MataPraktikumResponse(
     val message: String,
     val data: List<MataPraktikum>
 )
+
+data class MataPraktikumRequest(
+    val nama_mata_praktikum: String,
+    val deskripsi: String?
+)
+
+data class TambahMataPraktikumResponse(
+    val status: String,
+    val message: String,
+    val data: MataPraktikum
+)

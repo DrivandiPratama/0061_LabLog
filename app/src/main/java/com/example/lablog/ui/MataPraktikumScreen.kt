@@ -4,14 +4,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lablog.viewmodel.MataPraktikumViewModel
-import androidx.compose.material3.ExperimentalMaterial3Api
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -21,8 +19,22 @@ fun MataPraktikumScreen(
 ) {
     val uiState = mataPraktikumViewModel.uiState
 
+    var tampilForm by remember { mutableStateOf(false) }
+    var nama by remember { mutableStateOf("") }
+    var deskripsi by remember { mutableStateOf("") }
+
+    // Mengambil data mata praktikum saat halaman dibuka
     LaunchedEffect(Unit) {
         mataPraktikumViewModel.ambilMataPraktikum()
+    }
+
+    // Menutup form dan mengosongkan input setelah berhasil menyimpan
+    LaunchedEffect(uiState.pesanSukses) {
+        if (uiState.pesanSukses.isNotBlank()) {
+            tampilForm = false
+            nama = ""
+            deskripsi = ""
+        }
     }
 
     Scaffold(
@@ -35,6 +47,17 @@ fun MataPraktikumScreen(
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    nama = ""
+                    deskripsi = ""
+                    tampilForm = true
+                }
+            ) {
+                Text("+")
+            }
         }
     ) { padding ->
         Box(
@@ -56,7 +79,9 @@ fun MataPraktikumScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(uiState.pesan)
+
                         Spacer(modifier = Modifier.height(12.dp))
+
                         Button(
                             onClick = {
                                 mataPraktikumViewModel.ambilMataPraktikum()
@@ -104,5 +129,78 @@ fun MataPraktikumScreen(
                 }
             }
         }
+    }
+
+    // Form tambah mata praktikum
+    if (tampilForm) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!uiState.isSaving) {
+                    tampilForm = false
+                }
+            },
+            title = {
+                Text("Tambah Mata Praktikum")
+            },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = nama,
+                        onValueChange = { nama = it },
+                        label = { Text("Nama Mata Praktikum") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = deskripsi,
+                        onValueChange = { deskripsi = it },
+                        label = { Text("Deskripsi") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (uiState.pesan.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = uiState.pesan,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mataPraktikumViewModel.tambahMataPraktikum(
+                            nama = nama,
+                            deskripsi = deskripsi
+                        )
+                    },
+                    enabled = nama.isNotBlank() && !uiState.isSaving
+                ) {
+                    if (uiState.isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Simpan")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        tampilForm = false
+                    },
+                    enabled = !uiState.isSaving
+                ) {
+                    Text("Batal")
+                }
+            }
+        )
     }
 }
