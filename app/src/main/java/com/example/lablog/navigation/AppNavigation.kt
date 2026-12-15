@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Modifier
 import com.example.lablog.ui.MataPraktikumScreen
+import com.example.lablog.ui.DetailMataPraktikumScreen
+import androidx.compose.runtime.getValue
 
 @Composable
 fun AppNavigation() {
@@ -88,8 +90,46 @@ fun AppNavigation() {
             MataPraktikumScreen(
                 onKembali = {
                     navController.popBackStack()
+                },
+                onPilihMataPraktikum = { mata ->
+                    navController.currentBackStackEntry?.savedStateHandle?.set(
+                        "namaMataPraktikum",
+                        mata.nama_mata_praktikum
+                    )
+
+                    navController.currentBackStackEntry?.savedStateHandle?.set(
+                        "deskripsiMataPraktikum",
+                        mata.deskripsi ?: ""
+                    )
+
+                    navController.navigate(
+                        "detail-mata-praktikum/${mata.id_mata_praktikum}"
+                    )
                 }
             )
+        }
+
+        composable("detail-mata-praktikum/{id}") { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("id")?.toIntOrNull()
+
+            val nama = navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("namaMataPraktikum") ?: ""
+
+            val deskripsi = navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("deskripsiMataPraktikum") ?: ""
+
+            if (id != null) {
+                DetailMataPraktikumScreen(
+                    idMataPraktikum = id,
+                    namaMataPraktikum = nama,
+                    deskripsi = deskripsi,
+                    onKembali = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
     }
 }

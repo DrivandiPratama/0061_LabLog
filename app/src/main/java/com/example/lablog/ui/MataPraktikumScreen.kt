@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Delete
 @Composable
 fun MataPraktikumScreen(
     onKembali: () -> Unit,
+    onPilihMataPraktikum: (MataPraktikum) -> Unit,
     mataPraktikumViewModel: MataPraktikumViewModel = viewModel()
 ) {
     val uiState = mataPraktikumViewModel.uiState
@@ -120,6 +121,9 @@ fun MataPraktikumScreen(
                         ) { mata ->
 
                             Card(
+                                onClick = {
+                                    onPilihMataPraktikum(mata)
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
