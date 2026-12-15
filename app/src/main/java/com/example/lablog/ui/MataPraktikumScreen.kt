@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.lablog.model.MataPraktikum
 import com.example.lablog.viewmodel.MataPraktikumViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -22,16 +23,20 @@ fun MataPraktikumScreen(
     var tampilForm by remember { mutableStateOf(false) }
     var nama by remember { mutableStateOf("") }
     var deskripsi by remember { mutableStateOf("") }
+    var mataDipilih by remember { mutableStateOf<MataPraktikum?>(null) }
+    var tampilKonfirmasiHapus by remember { mutableStateOf(false) }
 
-    // Mengambil data mata praktikum saat halaman dibuka
+    // Mengambil data saat halaman dibuka
     LaunchedEffect(Unit) {
         mataPraktikumViewModel.ambilMataPraktikum()
     }
 
-    // Menutup form dan mengosongkan input setelah berhasil menyimpan
+    // Menutup form setelah tambah atau edit berhasil
     LaunchedEffect(uiState.pesanSukses) {
         if (uiState.pesanSukses.isNotBlank()) {
             tampilForm = false
+            tampilKonfirmasiHapus = false
+            mataDipilih = null
             nama = ""
             deskripsi = ""
         }
@@ -51,6 +56,7 @@ fun MataPraktikumScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
+                    mataDipilih = null
                     nama = ""
                     deskripsi = ""
                     tampilForm = true
@@ -103,7 +109,10 @@ fun MataPraktikumScreen(
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(uiState.dataMataPraktikum) { mata ->
+                        items(
+                            items = uiState.dataMataPraktikum,
+                            key = { it.id_mata_praktikum }
+                        ) { mata ->
                             Card(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -122,6 +131,33 @@ fun MataPraktikumScreen(
                                             ?: "Tidak ada deskripsi",
                                         style = MaterialTheme.typography.bodyMedium
                                     )
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                mataDipilih = mata
+                                                nama = mata.nama_mata_praktikum
+                                                deskripsi = mata.deskripsi ?: ""
+                                                tampilForm = true
+                                            }
+                                        ) {
+                                            Text("Edit")
+                                        }
+
+                                        OutlinedButton(
+                                            onClick = {
+                                                mataDipilih = mata
+                                                tampilKonfirmasiHapus = true
+                                            },
+                                            enabled = !uiState.isDeleting
+                                        ) {
+                                            Text("Hapus")
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -131,16 +167,23 @@ fun MataPraktikumScreen(
         }
     }
 
-    // Form tambah mata praktikum
+    // Form tambah dan edit mata praktikum
     if (tampilForm) {
         AlertDialog(
             onDismissRequest = {
                 if (!uiState.isSaving) {
                     tampilForm = false
+                    mataDipilih = null
                 }
             },
             title = {
-                Text("Tambah Mata Praktikum")
+                Text(
+                    if (mataDipilih == null) {
+                        "Tambah Mata Praktikum"
+                    } else {
+                        "Edit Mata Praktikum"
+                    }
+                )
             },
             text = {
                 Column {
@@ -175,10 +218,20 @@ fun MataPraktikumScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        mataPraktikumViewModel.tambahMataPraktikum(
-                            nama = nama,
-                            deskripsi = deskripsi
-                        )
+                        val dataDipilih = mataDipilih
+
+                        if (dataDipilih == null) {
+                            mataPraktikumViewModel.tambahMataPraktikum(
+                                nama = nama,
+                                deskripsi = deskripsi
+                            )
+                        } else {
+                            mataPraktikumViewModel.editMataPraktikum(
+                                id = dataDipilih.id_mata_praktikum,
+                                nama = nama,
+                                deskripsi = deskripsi
+                            )
+                        }
                     },
                     enabled = nama.isNotBlank() && !uiState.isSaving
                 ) {
@@ -188,7 +241,9 @@ fun MataPraktikumScreen(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Simpan")
+                        Text(
+                            if (mataDipilih == null) "Simpan" else "Simpan Perubahan"
+                        )
                     }
                 }
             },
@@ -196,8 +251,62 @@ fun MataPraktikumScreen(
                 TextButton(
                     onClick = {
                         tampilForm = false
+                        mataDipilih = null
                     },
                     enabled = !uiState.isSaving
+                ) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
+
+    // Konfirmasi sebelum menghapus data
+    if (tampilKonfirmasiHapus && mataDipilih != null) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!uiState.isDeleting) {
+                    tampilKonfirmasiHapus = false
+                    mataDipilih = null
+                }
+            },
+            title = {
+                Text("Hapus Mata Praktikum")
+            },
+            text = {
+                Text(
+                    "Apakah kamu yakin ingin menghapus " +
+                            "\"${mataDipilih?.nama_mata_praktikum}\"?"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mataDipilih?.let {
+                            mataPraktikumViewModel.hapusMataPraktikum(
+                                it.id_mata_praktikum
+                            )
+                        }
+                    },
+                    enabled = !uiState.isDeleting
+                ) {
+                    if (uiState.isDeleting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("Hapus")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        tampilKonfirmasiHapus = false
+                        mataDipilih = null
+                    },
+                    enabled = !uiState.isDeleting
                 ) {
                     Text("Batal")
                 }

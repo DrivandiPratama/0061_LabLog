@@ -23,3 +23,8 @@ data class TambahMataPraktikumResponse(
     val message: String,
     val data: MataPraktikum
 )
+
+data class HapusMataPraktikumResponse(
+    val status: String,
+    val message: String
+)
