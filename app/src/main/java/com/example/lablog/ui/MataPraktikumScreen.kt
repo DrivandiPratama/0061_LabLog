@@ -161,12 +161,13 @@ fun MataPraktikumScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    if (uiState.pesan.isNotBlank()) {
+                    if (uiState.pesanForm.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = uiState.pesan,
-                            color = MaterialTheme.colorScheme.error
+                            text = uiState.pesanForm,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }

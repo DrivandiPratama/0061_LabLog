@@ -7,21 +7,25 @@ import com.example.lablog.data.MataPraktikumRepository
 import com.example.lablog.model.MataPraktikum
 import kotlinx.coroutines.launch
 import com.example.lablog.model.MataPraktikumRequest
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import android.util.Log
 
 data class MataPraktikumUiState(
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val dataMataPraktikum: List<MataPraktikum> = emptyList(),
     val pesan: String = "",
+    val pesanForm: String = "",
     val pesanSukses: String = ""
 )
-
 class MataPraktikumViewModel(application: Application) :
     AndroidViewModel(application) {
 
     private val repository = MataPraktikumRepository(application)
 
-    var uiState = MataPraktikumUiState()
+    var uiState by mutableStateOf(MataPraktikumUiState())
         private set
 
     fun ambilMataPraktikum() {
@@ -60,21 +64,64 @@ class MataPraktikumViewModel(application: Application) :
         }
     }
 
+
     fun tambahMataPraktikum(
         nama: String,
         deskripsi: String
     ) {
+        if (uiState.isSaving) return
+
+        val namaBersih = nama.trim()
+        val deskripsiBersih = deskripsi.trim()
+
+        if (namaBersih.isBlank()) {
+            uiState = uiState.copy(
+                pesanForm = "Nama mata praktikum wajib diisi."
+            )
+            return
+        }
+
+        Log.d("CEK_DUPLIKAT", "Jumlah data: ${uiState.dataMataPraktikum.size}")
+        Log.d("CEK_DUPLIKAT", "Input nama: $namaBersih")
+        Log.d("CEK_DUPLIKAT", "Input deskripsi: $deskripsiBersih")
+
+        uiState.dataMataPraktikum.forEach {
+            Log.d(
+                "CEK_DUPLIKAT",
+                "Data tersimpan: ${it.nama_mata_praktikum} | ${it.deskripsi}"
+            )
+        }
+
+        // Memeriksa kombinasi nama dan deskripsi
+        val dataDuplikat = uiState.dataMataPraktikum.any {
+            it.nama_mata_praktikum.trim().equals(
+                namaBersih,
+                ignoreCase = true
+            ) &&
+                    (it.deskripsi ?: "").trim().equals(
+                        deskripsiBersih,
+                        ignoreCase = true
+                    )
+        }
+
+        if (dataDuplikat) {
+            uiState = uiState.copy(
+                pesanForm = "Mata praktikum dengan nama dan deskripsi tersebut sudah ada."
+            )
+            return
+        }
+
         viewModelScope.launch {
             uiState = uiState.copy(
                 isSaving = true,
-                pesan = "",
+                pesanForm = "",
                 pesanSukses = ""
             )
 
             try {
                 val request = MataPraktikumRequest(
-                    nama_mata_praktikum = nama.trim(),
-                    deskripsi = deskripsi.trim().ifBlank { null }
+                    nama_mata_praktikum = namaBersih,
+                    deskripsi = deskripsiBersih.ifBlank { null }
                 )
 
                 val response = repository.tambahMataPraktikum(request)
@@ -86,26 +133,28 @@ class MataPraktikumViewModel(application: Application) :
                         uiState = uiState.copy(
                             isSaving = false,
                             dataMataPraktikum = uiState.dataMataPraktikum + hasil.data,
+                            pesanForm = "",
                             pesanSukses = hasil.message
                         )
                     } else {
                         uiState = uiState.copy(
                             isSaving = false,
-                            pesan = hasil?.message ?: "Gagal menambahkan data"
+                            pesanForm = hasil?.message ?: "Gagal menambahkan data."
                         )
                     }
                 } else {
                     uiState = uiState.copy(
                         isSaving = false,
-                        pesan = "Gagal menambahkan data: ${response.code()}"
+                        pesanForm = "Gagal menambahkan data: ${response.code()}"
                     )
                 }
             } catch (e: Exception) {
                 uiState = uiState.copy(
                     isSaving = false,
-                    pesan = "Terjadi kesalahan koneksi: ${e.message}"
+                    pesanForm = "Terjadi kesalahan koneksi: ${e.message}"
                 )
             }
         }
     }
+
 }
