@@ -107,7 +107,7 @@ class MataPraktikumViewModel(application: Application) :
 
         if (dataDuplikat) {
             uiState = uiState.copy(
-                pesanForm = "Mata praktikum dengan nama dan deskripsi tersebut sudah ada."
+                pesanForm = "Mata praktikum dengan nama tersebut sudah ada."
             )
             return
         }
@@ -190,7 +190,7 @@ class MataPraktikumViewModel(application: Application) :
 
         if (dataDuplikat) {
             uiState = uiState.copy(
-                pesanForm = "Nama dan deskripsi tersebut sudah digunakan."
+                pesanForm = "Nama tersebut sudah digunakan."
             )
             return
         }

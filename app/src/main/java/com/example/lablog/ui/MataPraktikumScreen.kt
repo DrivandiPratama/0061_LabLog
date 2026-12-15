@@ -11,6 +11,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lablog.model.MataPraktikum
 import com.example.lablog.viewmodel.MataPraktikumViewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +48,9 @@ fun MataPraktikumScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mata Praktikum") },
+                title = {
+                    Text("Mata Praktikum")
+                },
                 navigationIcon = {
                     TextButton(onClick = onKembali) {
                         Text("Kembali")
@@ -113,6 +118,7 @@ fun MataPraktikumScreen(
                             items = uiState.dataMataPraktikum,
                             key = { it.id_mata_praktikum }
                         ) { mata ->
+
                             Card(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -124,20 +130,13 @@ fun MataPraktikumScreen(
                                         style = MaterialTheme.typography.titleMedium
                                     )
 
-                                    Spacer(modifier = Modifier.height(6.dp))
-
-                                    Text(
-                                        text = mata.deskripsi
-                                            ?: "Tidak ada deskripsi",
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-
                                     Spacer(modifier = Modifier.height(12.dp))
 
                                     Row(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End
                                     ) {
-                                        OutlinedButton(
+                                        IconButton(
                                             onClick = {
                                                 mataDipilih = mata
                                                 nama = mata.nama_mata_praktikum
@@ -145,21 +144,29 @@ fun MataPraktikumScreen(
                                                 tampilForm = true
                                             }
                                         ) {
-                                            Text("Edit")
+                                            Icon(
+                                                imageVector = Icons.Default.Edit,
+                                                contentDescription = "Edit",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
                                         }
 
-                                        OutlinedButton(
+                                        IconButton(
                                             onClick = {
                                                 mataDipilih = mata
                                                 tampilKonfirmasiHapus = true
-                                            },
-                                            enabled = !uiState.isDeleting
+                                            }
                                         ) {
-                                            Text("Hapus")
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Hapus",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
                                         }
                                     }
                                 }
                             }
+
                         }
                     }
                 }
@@ -195,15 +202,6 @@ fun MataPraktikumScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = deskripsi,
-                        onValueChange = { deskripsi = it },
-                        label = { Text("Deskripsi") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
                     if (uiState.pesanForm.isNotBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
 
@@ -223,13 +221,13 @@ fun MataPraktikumScreen(
                         if (dataDipilih == null) {
                             mataPraktikumViewModel.tambahMataPraktikum(
                                 nama = nama,
-                                deskripsi = deskripsi
+                                deskripsi = ""
                             )
                         } else {
                             mataPraktikumViewModel.editMataPraktikum(
                                 id = dataDipilih.id_mata_praktikum,
                                 nama = nama,
-                                deskripsi = deskripsi
+                                deskripsi = dataDipilih.deskripsi ?: ""
                             )
                         }
                     },
@@ -261,7 +259,7 @@ fun MataPraktikumScreen(
         )
     }
 
-    // Konfirmasi sebelum menghapus data
+    // Dialog konfirmasi hapus mata praktikum
     if (tampilKonfirmasiHapus && mataDipilih != null) {
         AlertDialog(
             onDismissRequest = {
@@ -275,8 +273,7 @@ fun MataPraktikumScreen(
             },
             text = {
                 Text(
-                    "Apakah kamu yakin ingin menghapus " +
-                            "\"${mataDipilih?.nama_mata_praktikum}\"?"
+                    "Apakah kamu yakin ingin menghapus ${mataDipilih?.nama_mata_praktikum}?"
                 )
             },
             confirmButton = {
