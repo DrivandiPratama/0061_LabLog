@@ -10,6 +10,11 @@ import com.example.lablog.ui.auth.RegisterScreen
 import com.example.lablog.viewmodel.AuthViewModel
 import androidx.compose.runtime.LaunchedEffect
 import com.example.lablog.ui.HomeScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Modifier
 
 @Composable
 fun AppNavigation() {
@@ -17,8 +22,8 @@ fun AppNavigation() {
     val authViewModel: AuthViewModel = viewModel()
     val uiState = authViewModel.uiState
 
-    LaunchedEffect(uiState.loginBerhasil) {
-        if (uiState.loginBerhasil) {
+    LaunchedEffect(uiState.loginBerhasil, uiState.sudahLogin) {
+        if (uiState.loginBerhasil || uiState.sudahLogin) {
             navController.navigate("home") {
                 popUpTo("login") {
                     inclusive = true
@@ -33,12 +38,21 @@ fun AppNavigation() {
         startDestination = "login"
     ) {
         composable("login") {
-            LoginScreen(
-                authViewModel = authViewModel,
-                onRegisterClick = {
-                    navController.navigate("register")
+            if (uiState.sedangMemeriksaSesi) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
-            )
+            } else {
+                LoginScreen(
+                    authViewModel = authViewModel,
+                    onRegisterClick = {
+                        navController.navigate("register")
+                    }
+                )
+            }
         }
 
         composable("register") {
