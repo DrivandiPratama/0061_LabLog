@@ -12,7 +12,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun HomeScreen(
     nama: String?,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onMataPraktikum: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -34,6 +35,12 @@ fun HomeScreen(
         )
 
         Spacer(modifier = Modifier.height(32.dp))
+
+        Button(onClick = onMataPraktikum) {
+            Text("Mata Praktikum")
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         Button(onClick = onLogout) {
             Icon(

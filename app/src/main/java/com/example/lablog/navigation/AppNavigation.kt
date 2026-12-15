@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Modifier
+import com.example.lablog.ui.MataPraktikumScreen
 
 @Composable
 fun AppNavigation() {
@@ -76,6 +77,17 @@ fun AppNavigation() {
                             inclusive = true
                         }
                     }
+                },
+                onMataPraktikum = {
+                    navController.navigate("mata-praktikum")
+                }
+            )
+        }
+
+        composable("mata-praktikum") {
+            MataPraktikumScreen(
+                onKembali = {
+                    navController.popBackStack()
                 }
             )
         }
