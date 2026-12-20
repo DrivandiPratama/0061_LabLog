@@ -33,6 +33,7 @@ fun SesiPraktikumScreen(
     idMataPraktikum: Int,
     namaMataPraktikum: String,
     onKembali: () -> Unit,
+    onPilihSesi: (SesiPraktikum) -> Unit,
     sesiViewModel: SesiPraktikumViewModel = viewModel()
 ) {
     val state = sesiViewModel.uiState
@@ -126,7 +127,13 @@ fun SesiPraktikumScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.dataSesiPraktikum) { sesi ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onPilihSesi(sesi)
+                                }
+                        ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
                                     "Pertemuan ${sesi.pertemuan}",
