@@ -136,6 +136,13 @@ fun AppNavigation() {
                             namaMata
                         )
                         navController.navigate("sesi-praktikum/$idMata")
+                    },
+                    onLogPraktikum = { idMata, namaMata ->
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("namaMataPraktikum", namaMata)
+
+                        navController.navigate("rekap-log-praktikum/$idMata")
                     }
                 )
             }

@@ -13,8 +13,9 @@ fun DetailMataPraktikumScreen(
     namaMataPraktikum: String,
     deskripsi: String,
     onKembali: () -> Unit,
-    onSesiPraktikum: (Int, String) -> Unit
-) {
+    onSesiPraktikum: (Int, String) -> Unit,
+    onLogPraktikum: (Int, String) -> Unit
+){
     Scaffold(
         topBar = {
             TopAppBar(
@@ -66,7 +67,9 @@ fun DetailMataPraktikumScreen(
             }
 
             Button(
-                onClick = {},
+                onClick = {
+                    onLogPraktikum(idMataPraktikum, namaMataPraktikum)
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Log Praktikum")
