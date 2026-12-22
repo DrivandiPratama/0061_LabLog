@@ -8,12 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.filled.Person
 
 @Composable
 fun HomeScreen(
     nama: String?,
     onLogout: () -> Unit,
-    onMataPraktikum: () -> Unit
+    onMataPraktikum: () -> Unit,
+    onProfil: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -50,5 +52,16 @@ fun HomeScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text("Logout")
         }
+
+        Button(onClick = onProfil) {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = "Profil Pengguna"
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Profil Pengguna")
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }

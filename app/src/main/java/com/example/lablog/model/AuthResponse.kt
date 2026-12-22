@@ -27,3 +27,9 @@ data class RegisterData(
     val email: String,
     val role: String
 )
+
+data class ProfileResponse(
+    val status: String,
+    val message: String,
+    val data: RegisterData
+)

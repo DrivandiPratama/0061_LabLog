@@ -21,6 +21,7 @@ import com.example.lablog.ui.SesiPraktikumScreen
 import com.example.lablog.ui.LogPraktikumScreen
 import com.example.lablog.ui.AlatBahanScreen
 import com.example.lablog.ui.DokumentasiScreen
+import com.example.lablog.ui.ProfilScreen
 
 @Composable
 fun AppNavigation() {
@@ -85,6 +86,17 @@ fun AppNavigation() {
                 },
                 onMataPraktikum = {
                     navController.navigate("mata-praktikum")
+                },
+                onProfil = {
+                    navController.navigate("profil")
+                }
+            )
+        }
+
+        composable("profil") {
+            ProfilScreen(
+                onKembali = {
+                    navController.popBackStack()
                 }
             )
         }
