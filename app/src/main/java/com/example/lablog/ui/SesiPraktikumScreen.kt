@@ -34,6 +34,7 @@ fun SesiPraktikumScreen(
     namaMataPraktikum: String,
     onKembali: () -> Unit,
     onPilihSesi: (SesiPraktikum) -> Unit,
+    onPilihAlatBahan: (SesiPraktikum) -> Unit,
     sesiViewModel: SesiPraktikumViewModel = viewModel()
 ) {
     val state = sesiViewModel.uiState
@@ -147,6 +148,17 @@ fun SesiPraktikumScreen(
 
                                 if (!sesi.deskripsi.isNullOrBlank()) {
                                     Text(sesi.deskripsi)
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                OutlinedButton(
+                                    onClick = {
+                                        onPilihAlatBahan(sesi)
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Alat dan Bahan")
                                 }
 
                                 Row(
