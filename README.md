@@ -75,6 +75,17 @@ LabLog merupakan aplikasi Android yang dikembangkan untuk membantu mahasiswa men
 
 **Status Minggu 3: Pengembangan fitur backend selesai, dilanjutkan evaluasi dan dokumentasi API.**
 
+### Minggu 4 (14–20 Desember 2026)
+
+- **Integrasi Retrofit:** Menghubungkan aplikasi Android dengan REST API menggunakan Retrofit.
+- **Integrasi Autentikasi:** Mengintegrasikan API Login dan Register serta penyimpanan token JWT menggunakan DataStore.
+- **Interceptor Autentikasi:** Menambahkan interceptor untuk mengirim token JWT pada request API yang membutuhkan autentikasi.
+- **Fitur Mata Praktikum:** Mengimplementasikan CRUD Mata Praktikum serta menampilkan detail mata praktikum.
+- **Fitur Sesi Praktikum:** Mengimplementasikan CRUD Sesi Praktikum, pilihan nomor pertemuan 1–16, dan pemilihan tanggal menggunakan Date Picker.
+- **Fitur Log Praktikum:** Mengimplementasikan CRUD Log Praktikum yang terhubung dengan Sesi Praktikum melalui `id_sesi`.
+- **Pengujian Aplikasi:** Menguji integrasi API, navigasi, serta fungsi CRUD Mata Praktikum, Sesi Praktikum, dan Log Praktikum.
+
+**Status Minggu 4: Integrasi API serta implementasi fitur Mata Praktikum, Sesi Praktikum, dan Log Praktikum selesai dan telah diuji.**
 ## 6. Pengembang
 
 **Drivandi Pratama**  
@@ -85,8 +96,7 @@ Universitas Muhammadiyah Yogyakarta
 
 **Mobile Repository:**  
 [GitHub - 0061_LabLog](https://github.com/DrivandiPratama/0061_LabLog)
-[Github - 0061_API_LabLog](https://github.com/DrivandiPratama/0061_API_LabLog.git)
 
 **API Repository:**  
-Repository backend LabLog: `0061_API_LabLog`
+[Github - 0061_API_LabLog](https://github.com/DrivandiPratama/0061_API_LabLog.git)
 
