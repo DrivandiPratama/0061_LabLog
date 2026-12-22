@@ -127,4 +127,32 @@ object RetrofitClient {
             .build()
             .create(AlatBahanApiService::class.java)
     }
+
+    fun createDokumentasiApi(context: Context): DokumentasiApiService {
+
+        val tokenManager = TokenManager(context.applicationContext)
+
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val token = runBlocking(Dispatchers.IO) {
+                    tokenManager.accessToken.first()
+                }
+
+                val request = chain.request().newBuilder().apply {
+                    if (!token.isNullOrBlank()) {
+                        header("Authorization", "Bearer $token")
+                    }
+                }.build()
+
+                chain.proceed(request)
+            }
+            .build()
+
+        return Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(DokumentasiApiService::class.java)
+    }
 }

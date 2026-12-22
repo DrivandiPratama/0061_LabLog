@@ -17,10 +17,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Modifier
 import com.example.lablog.ui.MataPraktikumScreen
 import com.example.lablog.ui.DetailMataPraktikumScreen
-import androidx.compose.runtime.getValue
 import com.example.lablog.ui.SesiPraktikumScreen
 import com.example.lablog.ui.LogPraktikumScreen
 import com.example.lablog.ui.AlatBahanScreen
+import com.example.lablog.ui.DokumentasiScreen
 
 @Composable
 fun AppNavigation() {
@@ -197,6 +197,13 @@ fun AppNavigation() {
                 judulSesi = judulSesi,
                 onKembali = {
                     navController.popBackStack()
+                },
+                onPilihDokumentasi = { log ->
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("judulLog", log.judul_kegiatan)
+
+                    navController.navigate("dokumentasi/${log.id_log}")
                 }
             )
         }
@@ -218,6 +225,27 @@ fun AppNavigation() {
                     navController.popBackStack()
                 }
             )
+        }
+
+        composable("dokumentasi/{idLog}") { backStackEntry ->
+
+            val idLog = backStackEntry.arguments
+                ?.getString("idLog")
+                ?.toIntOrNull()
+
+            val judulLog = navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.get<String>("judulLog") ?: ""
+
+            if (idLog != null) {
+                DokumentasiScreen(
+                    idLog = idLog,
+                    judulLog = judulLog,
+                    onKembali = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
     }
 }

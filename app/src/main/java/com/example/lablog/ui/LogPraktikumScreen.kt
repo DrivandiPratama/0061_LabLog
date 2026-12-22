@@ -25,6 +25,7 @@ fun LogPraktikumScreen(
     idSesi: Int,
     judulSesi: String,
     onKembali: () -> Unit,
+    onPilihDokumentasi: (LogPraktikum) -> Unit,
     logViewModel: LogPraktikumViewModel = viewModel()
 ) {
     val state = logViewModel.uiState
@@ -143,6 +144,17 @@ fun LogPraktikumScreen(
                                 if (!log.kesimpulan.isNullOrBlank()) {
                                     Spacer(Modifier.height(6.dp))
                                     Text("Kesimpulan: ${log.kesimpulan}")
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                OutlinedButton(
+                                    onClick = {
+                                        onPilihDokumentasi(log)
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Dokumentasi Praktikum")
                                 }
 
                                 Row(
