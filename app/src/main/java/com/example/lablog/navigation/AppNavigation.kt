@@ -75,15 +75,6 @@ fun AppNavigation() {
         composable("home") {
             HomeScreen(
                 nama = uiState.nama,
-                onLogout = {
-                    authViewModel.logout()
-
-                    navController.navigate("login") {
-                        popUpTo("home") {
-                            inclusive = true
-                        }
-                    }
-                },
                 onMataPraktikum = {
                     navController.navigate("mata-praktikum")
                 },
@@ -97,6 +88,21 @@ fun AppNavigation() {
             ProfilScreen(
                 onKembali = {
                     navController.popBackStack()
+                },
+
+                onNamaBerubah = { namaBaru ->
+                    authViewModel.perbaruiNama(namaBaru)
+                },
+
+                onLogout = {
+                    authViewModel.logout()
+
+                    navController.navigate("login") {
+                        popUpTo("home") {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
                 }
             )
         }
@@ -125,7 +131,10 @@ fun AppNavigation() {
         }
 
         composable("detail-mata-praktikum/{id}") { backStackEntry ->
-            val id = backStackEntry.arguments?.getString("id")?.toIntOrNull()
+
+            val id = backStackEntry.arguments
+                ?.getString("id")
+                ?.toIntOrNull()
 
             val nama = navController.previousBackStackEntry
                 ?.savedStateHandle
@@ -136,90 +145,147 @@ fun AppNavigation() {
                 ?.get<String>("deskripsiMataPraktikum") ?: ""
 
             if (id != null) {
+
                 DetailMataPraktikumScreen(
                     idMataPraktikum = id,
                     namaMataPraktikum = nama,
                     deskripsi = deskripsi,
+
                     onKembali = {
                         navController.popBackStack()
                     },
+
                     onSesiPraktikum = { idMata, namaMata ->
-                        navController.currentBackStackEntry?.savedStateHandle?.set(
-                            "namaMataPraktikum",
-                            namaMata
-                        )
-                        navController.navigate("sesi-praktikum/$idMata")
-                    },
-                    onLogPraktikum = { idMata, namaMata ->
+
                         navController.currentBackStackEntry
                             ?.savedStateHandle
                             ?.set("namaMataPraktikum", namaMata)
 
-                        navController.navigate("rekap-log-praktikum/$idMata")
+                        navController.navigate("sesi-praktikum/$idMata/sesi")
+                    },
+
+                    onLogPraktikum = { idMata, namaMata ->
+
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("namaMataPraktikum", namaMata)
+
+                        navController.navigate("sesi-praktikum/$idMata/log")
+                    },
+
+                    onAlatBahan = { idMata, namaMata ->
+
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("namaMataPraktikum", namaMata)
+
+                        navController.navigate("sesi-praktikum/$idMata/alat")
+                    },
+
+                    onDokumentasi = { idMata, namaMata ->
+
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("namaMataPraktikum", namaMata)
+
+                        navController.navigate("sesi-praktikum/$idMata/dokumentasi")
                     }
                 )
             }
         }
 
-        composable("sesi-praktikum/{id}") { backStackEntry ->
+        composable("sesi-praktikum/{id}/{mode}") { backStackEntry ->
+
             val id = backStackEntry.arguments
                 ?.getString("id")
                 ?.toIntOrNull()
+
+            val mode = backStackEntry.arguments
+                ?.getString("mode") ?: "sesi"
 
             val nama = navController.previousBackStackEntry
                 ?.savedStateHandle
                 ?.get<String>("namaMataPraktikum") ?: ""
 
             if (id != null) {
+
                 SesiPraktikumScreen(
                     idMataPraktikum = id,
                     namaMataPraktikum = nama,
+                    mode = mode,
+
                     onKembali = {
                         navController.popBackStack()
                     },
+
                     onPilihSesi = { sesi ->
+
                         navController.currentBackStackEntry
                             ?.savedStateHandle
                             ?.set("judulSesi", sesi.judul_sesi)
 
-                        navController.navigate("log-praktikum/${sesi.id_sesi}")
+                        val modeLog = if (mode == "dokumentasi") {
+                            "dokumentasi"
+                        } else {
+                            "log"
+                        }
+
+                        navController.navigate(
+                            "log-praktikum/${sesi.id_sesi}/$modeLog"
+                        )
                     },
+
                     onPilihAlatBahan = { sesi ->
+
                         navController.currentBackStackEntry
                             ?.savedStateHandle
                             ?.set("judulSesi", sesi.judul_sesi)
 
-                        navController.navigate("alat-bahan/${sesi.id_sesi}")
+                        navController.navigate(
+                            "alat-bahan/${sesi.id_sesi}"
+                        )
                     }
                 )
             }
         }
 
-        composable("log-praktikum/{idSesi}") { backStackEntry ->
+        composable("log-praktikum/{idSesi}/{mode}") { backStackEntry ->
+
             val idSesi = backStackEntry.arguments
                 ?.getString("idSesi")
-                ?.toIntOrNull() ?: 0
+                ?.toIntOrNull()
+
+            val mode = backStackEntry.arguments
+                ?.getString("mode") ?: "log"
 
             val judulSesi = navController.previousBackStackEntry
                 ?.savedStateHandle
                 ?.get<String>("judulSesi") ?: ""
 
-            LogPraktikumScreen(
-                idSesi = idSesi,
-                judulSesi = judulSesi,
-                onKembali = {
-                    navController.popBackStack()
-                },
-                onPilihDokumentasi = { log ->
-                    navController.currentBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("judulLog", log.judul_kegiatan)
+            if (idSesi != null) {
 
-                    navController.navigate("dokumentasi/${log.id_log}")
-                }
-            )
+                LogPraktikumScreen(
+                    idSesi = idSesi,
+                    judulSesi = judulSesi,
+                    mode = mode,
+
+                    onKembali = {
+                        navController.popBackStack()
+                    },
+
+                    onPilihDokumentasi = { log ->
+
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("judulLog", log.judul_kegiatan)
+
+                        navController.navigate(
+                            "dokumentasi/${log.id_log}"
+                        )
+                    }
+                )
+            }
         }
-
         composable("alat-bahan/{idSesi}") { backStackEntry ->
 
             val idSesi = backStackEntry.arguments

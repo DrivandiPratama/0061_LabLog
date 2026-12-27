@@ -57,6 +57,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             refreshToken = hasil.data.refreshToken
                         )
 
+                        tokenManager.saveNama(hasil.data.nama)
+
                         uiState = AuthUiState(
                             pesan = hasil.message,
                             loginBerhasil = true,
@@ -148,6 +150,23 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         uiState = AuthUiState()
     }
 
+    // MEMPERBARUI NAMA PENGGUNA
+    fun perbaruiNama(namaBaru: String) {
+
+        if (namaBaru.isNotBlank() && uiState.sudahLogin) {
+
+            val namaTerbaru = namaBaru.trim()
+
+            uiState = uiState.copy(
+                nama = namaTerbaru
+            )
+
+            viewModelScope.launch {
+                tokenManager.saveNama(namaTerbaru)
+            }
+        }
+    }
+
     fun cekStatusLogin() {
         viewModelScope.launch {
             uiState = uiState.copy(sedangMemeriksaSesi = true)
@@ -185,7 +204,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                             sedangMemeriksaSesi = false,
                             sudahLogin = true,
                             accessToken = hasil.accessToken,
-                            refreshToken = token
+                            refreshToken = token,
+                            nama = tokenManager.namaPengguna.first()
                         )
                     } else {
                         tokenManager.clearTokens()

@@ -15,8 +15,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LablogTheme(
-                darkTheme = false,
-                dynamicColor = false
+                darkTheme = false
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize()

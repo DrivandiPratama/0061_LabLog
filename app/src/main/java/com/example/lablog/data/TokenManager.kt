@@ -16,6 +16,7 @@ class TokenManager(private val context: Context) {
     companion object {
         private val ACCESS_TOKEN = stringPreferencesKey("access_token")
         private val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
+        private val NAMA_PENGGUNA = stringPreferencesKey("nama_pengguna")
     }
 
     val accessToken: Flow<String?> = context.dataStore.data.map { preferences ->
@@ -26,6 +27,11 @@ class TokenManager(private val context: Context) {
         preferences[REFRESH_TOKEN]
     }
 
+    // MEMBACA NAMA PENGGUNA
+    val namaPengguna: Flow<String?> = context.dataStore.data.map { preferences ->
+        preferences[NAMA_PENGGUNA]
+    }
+
     suspend fun saveTokens(accessToken: String, refreshToken: String) {
         context.dataStore.edit { preferences ->
             preferences[ACCESS_TOKEN] = accessToken
@@ -33,10 +39,19 @@ class TokenManager(private val context: Context) {
         }
     }
 
+    // MENYIMPAN NAMA PENGGUNA
+    suspend fun saveNama(nama: String) {
+        context.dataStore.edit { preferences ->
+            preferences[NAMA_PENGGUNA] = nama
+        }
+    }
+
+    // MENGHAPUS DATA SESI PENGGUNA
     suspend fun clearTokens() {
         context.dataStore.edit { preferences ->
             preferences.remove(ACCESS_TOKEN)
             preferences.remove(REFRESH_TOKEN)
+            preferences.remove(NAMA_PENGGUNA)
         }
     }
 }
