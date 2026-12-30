@@ -1,5 +1,12 @@
 package com.example.lablog.ui
 
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,50 +66,47 @@ fun DokumentasiScreen(
     val warnaUngu = Color(0xFF7C3AED)
     val warnaUnguMuda = Color(0xFFEDE9FE)
 
-    var tampilForm by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var tampilForm by rememberSaveable(idLog) { mutableStateOf(false) }
+    var idEdit by rememberSaveable(idLog) { mutableStateOf<Int?>(null) }
+    val dataEdit = state.dataDokumentasi.firstOrNull { it.id_dokumentasi == idEdit }
+    var dataHapus by remember { mutableStateOf<Dokumentasi?>(null) }
+    var judul by rememberSaveable(idLog) { mutableStateOf("") }
+    var pilihan by rememberSaveable(idLog) { mutableStateOf<Uri?>(null) }
+    var pencarian by rememberSaveable(idLog) { mutableStateOf("") }
 
-    var dataEdit by remember {
-        mutableStateOf<Dokumentasi?>(null)
+    val pemilihFoto = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+        if (uri != null && tampilForm) {
+            pilihan = uri
+            dokumentasiViewModel.pesanForm()
+        }
     }
 
-    var dataHapus by remember {
-        mutableStateOf<Dokumentasi?>(null)
-    }
-
-    var judul by remember { mutableStateOf("") }
-    var namaFile by remember { mutableStateOf("") }
-    var lokasiFile by remember { mutableStateOf("") }
-    var pencarian by remember { mutableStateOf("") }
-
-    // MENGAMBIL DATA DOKUMENTASI
     LaunchedEffect(idLog) {
-        dokumentasiViewModel.ambilDokumentasi(idLog)
+        dokumentasiViewModel.muatJikaPerlu(idLog, pencarian)
     }
 
-    // MENUTUP DIALOG SETELAH OPERASI BERHASIL
     LaunchedEffect(state.pesanSukses) {
         if (state.pesanSukses.isNotBlank()) {
             tampilForm = false
             dataHapus = null
-            dataEdit = null
-
-            if (pencarian.isBlank()) {
-                dokumentasiViewModel.ambilDokumentasi(idLog)
+            idEdit = null
+            pilihan = null
+            Toast.makeText(context, state.pesanSukses, Toast.LENGTH_SHORT).show()
+            dokumentasiViewModel.selesaiMenampilkanPesan()
+            if (pencarian.isNotBlank()) {
+                dokumentasiViewModel.cariDokumentasi(idLog, pencarian)
             } else {
-                dokumentasiViewModel.cariDokumentasi(
-                    idLog,
-                    pencarian
-                )
+                dokumentasiViewModel.ambilDokumentasi(idLog)
             }
         }
     }
 
-    // MEMBUKA FORM TAMBAH
-    fun bukaFormTambah() {
-        dataEdit = null
-        judul = ""
-        namaFile = ""
-        lokasiFile = ""
+    fun bukaForm(data: Dokumentasi? = null) {
+        dokumentasiViewModel.pesanForm()
+        idEdit = data?.id_dokumentasi
+        judul = data?.judul.orEmpty()
+        pilihan = null
         tampilForm = true
     }
 
@@ -144,7 +148,7 @@ fun DokumentasiScreen(
 
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { bukaFormTambah() },
+                onClick = { bukaForm() },
                 containerColor = LabBlue,
                 contentColor = Color.White,
                 shape = RoundedCornerShape(16.dp),
@@ -539,7 +543,7 @@ fun DokumentasiScreen(
                                 onClick = {
 
                                     if (pencarian.isBlank()) {
-                                        bukaFormTambah()
+                                        bukaForm()
                                     } else {
                                         pencarian = ""
                                         dokumentasiViewModel.ambilDokumentasi(
@@ -577,11 +581,7 @@ fun DokumentasiScreen(
                                 dokumentasi = dokumentasi,
 
                                 onEdit = {
-                                    dataEdit = dokumentasi
-                                    judul = dokumentasi.judul
-                                    namaFile = dokumentasi.nama_file
-                                    lokasiFile = dokumentasi.lokasi_file
-                                    tampilForm = true
+                                    bukaForm(dokumentasi)
                                 },
 
                                 onHapus = {
@@ -619,7 +619,7 @@ fun DokumentasiScreen(
                     ) {
 
                         Icon(
-                            imageVector = if (dataEdit == null) {
+                            imageVector = if (idEdit == null) {
                                 Icons.Default.Folder
                             } else {
                                 Icons.Default.Edit
@@ -634,7 +634,7 @@ fun DokumentasiScreen(
 
             title = {
                 Text(
-                    text = if (dataEdit == null) {
+                    text = if (idEdit == null) {
                         "Tambah Dokumentasi"
                     } else {
                         "Edit Dokumentasi"
@@ -654,7 +654,7 @@ fun DokumentasiScreen(
                 ) {
 
                     Text(
-                        text = "Lengkapi informasi dokumentasi praktikum.",
+                        text = "Foto disimpan di perangkat ini. Hanya informasi foto yang dikirim ke server.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -662,7 +662,10 @@ fun DokumentasiScreen(
                     // INPUT JUDUL
                     OutlinedTextField(
                         value = judul,
-                        onValueChange = { judul = it },
+                        onValueChange = {
+                            judul = it
+                            if (state.pesanForm.isNotBlank()) dokumentasiViewModel.pesanForm()
+                        },
                         label = {
                             Text("Judul Dokumentasi")
                         },
@@ -681,78 +684,27 @@ fun DokumentasiScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    // INPUT NAMA FILE
-                    OutlinedTextField(
-                        value = namaFile,
-                        onValueChange = { namaFile = it },
-                        label = {
-                            Text("Nama File")
-                        },
-                        placeholder = {
-                            Text("Contoh: hasil_praktikum.pdf")
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.InsertDriveFile,
-                                contentDescription = null
-                            )
-                        },
-                        enabled = !state.isSaving,
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    // INPUT LOKASI FILE
-                    OutlinedTextField(
-                        value = lokasiFile,
-                        onValueChange = { lokasiFile = it },
-                        label = {
-                            Text("Lokasi atau URL File")
-                        },
-                        placeholder = {
-                            Text("https://drive.google.com/...")
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Link,
-                                contentDescription = null
-                            )
-                        },
-                        enabled = !state.isSaving,
-                        minLines = 2,
-                        maxLines = 4,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    // INFORMASI PENYIMPANAN
-                    Surface(
+                    OutlinedButton(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = warnaUnguMuda
-                    ) {
-
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = warnaUngu,
-                                modifier = Modifier.size(20.dp)
-                            )
-
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            Text(
-                                text = "Masukkan nama dan lokasi file yang sudah tersimpan. LabLog menyimpan informasi referensi dokumentasi.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = warnaUngu
-                            )
+                        enabled = !state.isSaving,
+                        onClick = {
+                            try {
+                                pemilihFoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                dokumentasiViewModel.pesanForm("Pemilih foto tidak tersedia di perangkat ini.")
+                            }
                         }
+                    ) {
+                        Icon(Icons.Default.Image, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (pilihan == null && idEdit == null) "Pilih Foto" else "Ganti Foto")
+                    }
+
+                    if (pilihan != null || dataEdit != null) {
+                        PratinjauFoto(data = dataEdit, pilihan = pilihan, judul = judul)
+                    }
+                    if (idEdit != null && dataEdit == null) {
+                        Text(if (state.isLoading) "Memuat dokumentasi…" else "Buka ulang dokumentasi untuk mengedit.")
                     }
 
                     // PESAN VALIDASI
@@ -778,30 +730,15 @@ fun DokumentasiScreen(
             confirmButton = {
 
                 Button(
-                    enabled = !state.isSaving,
+                    enabled = !state.isSaving && !state.isLoading &&
+                            (idEdit == null || dataEdit != null),
                     onClick = {
-
-                        val dataDipilih = dataEdit
-
-                        if (dataDipilih == null) {
-
-                            dokumentasiViewModel.tambahDokumentasi(
-                                idLog = idLog,
-                                judul = judul,
-                                namaFile = namaFile,
-                                lokasiFile = lokasiFile
-                            )
-
-                        } else {
-
-                            dokumentasiViewModel.editDokumentasi(
-                                id = dataDipilih.id_dokumentasi,
-                                idLog = idLog,
-                                judul = judul,
-                                namaFile = namaFile,
-                                lokasiFile = lokasiFile
-                            )
-                        }
+                        dokumentasiViewModel.simpanDokumentasi(
+                            idLog = idLog,
+                            judul = judul,
+                            pilihan = pilihan,
+                            lama = dataEdit
+                        )
                     }
                 ) {
 
@@ -816,7 +753,7 @@ fun DokumentasiScreen(
                     } else {
 
                         Text(
-                            if (dataEdit == null) {
+                            if (idEdit == null) {
                                 "Simpan"
                             } else {
                                 "Simpan Perubahan"
@@ -915,7 +852,7 @@ fun DokumentasiScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Data dokumentasi yang dihapus tidak dapat dikembalikan.",
+                        text = "Data dan salinan foto di LabLog akan dihapus. Foto asli di galeri tetap ada.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -938,9 +875,7 @@ fun DokumentasiScreen(
                 Button(
                     enabled = !state.isDeleting,
                     onClick = {
-                        dokumentasiViewModel.hapusDokumentasi(
-                            dokumentasi.id_dokumentasi
-                        )
+                        dokumentasiViewModel.hapusDokumentasi(dokumentasi)
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
@@ -995,7 +930,7 @@ private fun DokumentasiCard(
     // MENENTUKAN IKON FILE
     val ikonFile = when (ekstensi) {
 
-        "jpg", "jpeg", "png", "webp", "gif" ->
+        "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "bmp", "img" ->
             Icons.Default.Image
 
         "pdf" ->
@@ -1011,7 +946,7 @@ private fun DokumentasiCard(
     // MENENTUKAN WARNA FILE
     val warnaFile = when (ekstensi) {
 
-        "jpg", "jpeg", "png", "webp", "gif" ->
+        "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "bmp", "img" ->
             Color(0xFF7C3AED)
 
         "pdf" ->
@@ -1029,7 +964,7 @@ private fun DokumentasiCard(
 
     val warnaBackgroundFile = when (ekstensi) {
 
-        "jpg", "jpeg", "png", "webp", "gif" ->
+        "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "bmp", "img" ->
             Color(0xFFEDE9FE)
 
         "pdf" ->
@@ -1132,6 +1067,9 @@ private fun DokumentasiCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            PratinjauFoto(data = dokumentasi)
+            Spacer(modifier = Modifier.height(14.dp))
+
             // INFORMASI FILE
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -1204,7 +1142,11 @@ private fun DokumentasiCard(
                             Spacer(modifier = Modifier.height(4.dp))
 
                             Text(
-                                text = dokumentasi.lokasi_file,
+                                text = if (dokumentasi.lokasi_file.startsWith("foto/")) {
+                                    "Penyimpanan privat LabLog"
+                                } else {
+                                    dokumentasi.lokasi_file
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
