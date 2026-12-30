@@ -1,35 +1,39 @@
 package com.example.lablog.viewmodel
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.lablog.data.AuthRepository
+import com.example.lablog.data.RetrofitClient
+import com.example.lablog.data.Sesi
 import com.example.lablog.model.LoginRequest
 import com.example.lablog.model.RegisterRequest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import com.example.lablog.data.TokenManager
-import kotlinx.coroutines.flow.first
-import com.example.lablog.model.RefreshRequest
+import retrofit2.Response
+
 data class AuthUiState(
     val isLoading: Boolean = false,
     val pesan: String = "",
     val loginBerhasil: Boolean = false,
     val registerBerhasil: Boolean = false,
-    val accessToken: String? = null,
-    val refreshToken: String? = null,
     val nama: String? = null,
     val sedangMemeriksaSesi: Boolean = false,
-    val sudahLogin: Boolean = false
-)
+    val perluCobaLagi: Boolean = false,
+    val idSesi: String? = null
+) {
+    val sudahLogin: Boolean get() = idSesi != null
+}
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val repository = AuthRepository()
-    private val tokenManager = TokenManager(application)
+    private val sesi = RetrofitClient.sesi(application)
+    private val repository = sesi.repo
+    private var pengamat: Job? = null
 
     var uiState by mutableStateOf(AuthUiState())
         private set
@@ -38,195 +42,146 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         cekStatusLogin()
     }
 
-    fun login(email: String, password: String) {
-        viewModelScope.launch {
-            uiState = AuthUiState(isLoading = true)
+    private fun gagalPeriksa() {
+        uiState = AuthUiState(
+            perluCobaLagi = true,
+            pesan = "Sesi belum bisa diperiksa. Periksa koneksi lalu coba lagi."
+        )
+    }
 
+    private fun aktifkan(aktif: Sesi, baruLogin: Boolean = false) {
+        uiState = AuthUiState(
+            idSesi = aktif.id, nama = aktif.nama, loginBerhasil = baruLogin
+        )
+        // Jika refresh ditolak saat membuka halaman mana pun, tutup semua layar privat.
+        pengamat?.cancel()
+        pengamat = viewModelScope.launch {
             try {
-                val response = repository.login(
-                    LoginRequest(email, password)
-                )
-
-                if (response.isSuccessful) {
-                    val hasil = response.body()
-
-                    if (hasil != null && hasil.status == "success") {
-
-                        tokenManager.saveTokens(
-                            accessToken = hasil.data.accessToken,
-                            refreshToken = hasil.data.refreshToken
-                        )
-
-                        tokenManager.saveNama(hasil.data.nama)
-
-                        uiState = AuthUiState(
-                            pesan = hasil.message,
-                            loginBerhasil = true,
-                            accessToken = hasil.data.accessToken,
-                            refreshToken = hasil.data.refreshToken,
-                                nama = hasil.data.nama,
-                            sudahLogin = true
-                        )
-                    } else {
-                        uiState = AuthUiState(
-                            pesan = hasil?.message ?: "Login gagal"
-                        )
+                sesi.token.sesi.collect { data ->
+                    if (data?.id != aktif.id) {
+                        uiState = AuthUiState(pesan = "Sesi berakhir. Silakan login kembali.")
+                    } else if (uiState.idSesi == aktif.id && data.nama != uiState.nama) {
+                        uiState = uiState.copy(nama = data.nama)
                     }
-                } else {
-                    val error = response.errorBody()?.string()
-                    val pesan = try {
-                        JSONObject(error ?: "{}").optString(
-                            "message",
-                            "Login gagal"
-                        )
-                    } catch (e: Exception) {
-                        "Login gagal"
-                    }
-
-                    uiState = AuthUiState(pesan = pesan)
                 }
-            } catch (e: Exception) {
-                uiState = AuthUiState(
-                    pesan = e.message ?: "Terjadi kesalahan koneksi"
-                )
-            }
-        }
-    }
-
-    fun register(
-        nama: String,
-        email: String,
-        password: String,
-        confirmPassword: String
-    ) {
-        viewModelScope.launch {
-            uiState = AuthUiState(isLoading = true)
-
-            try {
-                val response = repository.register(
-                    RegisterRequest(
-                        nama,
-                        email,
-                        password,
-                        confirmPassword
-                    )
-                )
-
-                if (response.isSuccessful) {
-                    val hasil = response.body()
-
-                    if (hasil != null && hasil.status == "success") {
-                        uiState = AuthUiState(
-                            pesan = hasil.message,
-                            registerBerhasil = true
-                        )
-                    } else {
-                        uiState = AuthUiState(
-                            pesan = hasil?.message ?: "Registrasi gagal"
-                        )
-                    }
-                } else {
-                    val error = response.errorBody()?.string()
-                    val pesan = try {
-                        JSONObject(error ?: "{}").optString(
-                            "message",
-                            "Registrasi gagal"
-                        )
-                    } catch (e: Exception) {
-                        "Registrasi gagal"
-                    }
-
-                    uiState = AuthUiState(pesan = pesan)
-                }
-            } catch (e: Exception) {
-                uiState = AuthUiState(
-                    pesan = e.message ?: "Terjadi kesalahan koneksi"
-                )
-            }
-        }
-    }
-
-    fun resetState() {
-        uiState = AuthUiState()
-    }
-
-    // MEMPERBARUI NAMA PENGGUNA
-    fun perbaruiNama(namaBaru: String) {
-
-        if (namaBaru.isNotBlank() && uiState.sudahLogin) {
-
-            val namaTerbaru = namaBaru.trim()
-
-            uiState = uiState.copy(
-                nama = namaTerbaru
-            )
-
-            viewModelScope.launch {
-                tokenManager.saveNama(namaTerbaru)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                gagalPeriksa()
             }
         }
     }
 
     fun cekStatusLogin() {
+        if (uiState.sedangMemeriksaSesi || uiState.isLoading) return
+        pengamat?.cancel()
+        uiState = AuthUiState(sedangMemeriksaSesi = true)
         viewModelScope.launch {
-            uiState = uiState.copy(sedangMemeriksaSesi = true)
-
             try {
-                // Membaca Refresh Token dari DataStore
-                val token = tokenManager.refreshToken.first()
-
-                if (token.isNullOrBlank()) {
-                    tokenManager.clearTokens()
-
-                    uiState = AuthUiState(
-                        sedangMemeriksaSesi = false,
-                        sudahLogin = false
-                    )
+                val awal = sesi.token.aktif()
+                if (awal == null) {
+                    uiState = AuthUiState()
                     return@launch
                 }
+                val baru = sesi.perbarui(awal.id, awal.revisi)
+                if (baru != null) aktifkan(baru)
+                else uiState = AuthUiState(pesan = "Sesi berakhir. Silakan login kembali.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                gagalPeriksa()
+            }
+        }
+    }
 
-                // Meminta Access Token baru ke backend
-                val response = repository.refreshToken(
-                    RefreshRequest(token)
-                )
-
-                if (response.isSuccessful) {
-                    val hasil = response.body()
-
-                    if (hasil != null && hasil.accessToken.isNotBlank()) {
-                        // Menyimpan Access Token baru
-                        tokenManager.saveTokens(
-                            accessToken = hasil.accessToken,
-                            refreshToken = token
-                        )
-
-                        uiState = uiState.copy(
-                            sedangMemeriksaSesi = false,
-                            sudahLogin = true,
-                            accessToken = hasil.accessToken,
-                            refreshToken = token,
-                            nama = tokenManager.namaPengguna.first()
-                        )
-                    } else {
-                        tokenManager.clearTokens()
-                        uiState = AuthUiState()
-                    }
+    fun login(email: String, password: String) {
+        if (uiState.isLoading || uiState.sudahLogin || uiState.sedangMemeriksaSesi) return
+        uiState = AuthUiState(isLoading = true)
+        viewModelScope.launch {
+            try {
+                val response = repository.login(LoginRequest(email.trim(), password))
+                val hasil = response.body()
+                if (response.isSuccessful && hasil?.status == "success") {
+                    val data = hasil.data
+                    val aktif = sesi.token.simpanLogin(data.accessToken, data.refreshToken, data.nama)
+                    aktifkan(aktif, baruLogin = true)
                 } else {
-                    tokenManager.clearTokens()
-                    uiState = AuthUiState()
+                    uiState = AuthUiState(pesan = hasil?.message ?: response.pesanGagal("Login gagal"))
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                uiState = AuthUiState(pesan = "Login gagal. Periksa koneksi dan coba lagi.")
+            }
+        }
+    }
 
-            } catch (e: Exception) {
-                tokenManager.clearTokens()
-                uiState = AuthUiState()
+    fun register(nama: String, email: String, password: String, confirmPassword: String) {
+        if (uiState.isLoading || uiState.sudahLogin || uiState.sedangMemeriksaSesi) return
+        uiState = AuthUiState(isLoading = true)
+        viewModelScope.launch {
+            try {
+                val response = repository.register(
+                    RegisterRequest(nama.trim(), email.trim(), password, confirmPassword)
+                )
+                val hasil = response.body()
+                uiState = AuthUiState(
+                    registerBerhasil = response.isSuccessful && hasil?.status == "success",
+                    pesan = hasil?.message ?: response.pesanGagal("Registrasi gagal")
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                uiState = AuthUiState(pesan = "Registrasi gagal. Periksa koneksi dan coba lagi.")
+            }
+        }
+    }
+
+    private fun Response<*>.pesanGagal(default: String): String = try {
+        JSONObject(errorBody()?.string() ?: "{}").optString("message", default)
+    } catch (_: Exception) {
+        default
+    }
+
+    fun resetState() {
+        if (!uiState.isLoading && !uiState.sudahLogin) uiState = AuthUiState()
+    }
+
+    fun perbaruiNama(namaBaru: String) {
+        val id = uiState.idSesi ?: return
+        val nama = namaBaru.trim()
+        if (nama.isBlank()) return
+        uiState = uiState.copy(nama = nama)
+        viewModelScope.launch {
+            try {
+                sesi.token.simpanNama(id, nama)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Nama di server sudah diperbarui. Tampilkan nama tersebut selama sesi ini.
             }
         }
     }
 
     fun logout() {
+        if (uiState.sedangMemeriksaSesi || uiState.isLoading) return
+        pengamat?.cancel()
+        uiState = AuthUiState(sedangMemeriksaSesi = true)
         viewModelScope.launch {
-            tokenManager.clearTokens()
-            uiState = AuthUiState()
+            try {
+                val dikonfirmasi = sesi.logout()
+                uiState = AuthUiState(
+                    pesan = if (dikonfirmasi) "" else
+                        "Sudah keluar di perangkat ini. Pencabutan sesi di server belum terkonfirmasi."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                uiState = AuthUiState(
+                    perluCobaLagi = true,
+                    pesan = "Sesi lokal gagal dihapus. Tekan Keluar untuk mencoba lagi."
+                )
+            }
         }
     }
 }

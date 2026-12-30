@@ -38,6 +38,12 @@ interface AuthApiService {
         @Body request: RefreshRequest
     ): Response<RefreshResponse>
 
+    // Body logout dan refresh sama-sama berisi refreshToken.
+    @POST("api/auth/logout")
+    suspend fun logout(
+        @Body request: RefreshRequest
+    ): Response<LogoutResponse>
+
     // GET PROFILE
     @GET("api/auth/profile")
     suspend fun getProfile(): Response<ProfileResponse>
@@ -48,3 +54,5 @@ interface AuthApiService {
         @Body request: UpdateProfileRequest
     ): Response<ProfileResponse>
 }
+
+data class LogoutResponse(val message: String)

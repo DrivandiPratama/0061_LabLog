@@ -8,7 +8,14 @@ import androidx.navigation.compose.rememberNavController
 import com.example.lablog.ui.auth.LoginScreen
 import com.example.lablog.ui.auth.RegisterScreen
 import com.example.lablog.viewmodel.AuthViewModel
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import com.example.lablog.ui.HomeScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,41 +32,50 @@ import com.example.lablog.ui.ProfilScreen
 
 @Composable
 fun AppNavigation() {
-    val navController = rememberNavController()
     val authViewModel: AuthViewModel = viewModel()
     val uiState = authViewModel.uiState
 
-    LaunchedEffect(uiState.loginBerhasil, uiState.sudahLogin) {
-        if (uiState.loginBerhasil || uiState.sudahLogin) {
-            navController.navigate("home") {
-                popUpTo("login") {
-                    inclusive = true
-                }
-                launchSingleTop = true
+    when {
+        uiState.sedangMemeriksaSesi -> {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
             }
         }
-    }
 
-    NavHost(
-        navController = navController,
-        startDestination = "login"
-    ) {
-        composable("login") {
-            if (uiState.sedangMemeriksaSesi) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                LoginScreen(
-                    authViewModel = authViewModel,
-                    onRegisterClick = {
-                        navController.navigate("register")
-                    }
-                )
+        uiState.perluCobaLagi -> {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+            ) {
+                Text(uiState.pesan)
+                Button(onClick = authViewModel::cekStatusLogin) { Text("Coba lagi") }
+                TextButton(onClick = authViewModel::logout) { Text("Keluar dari akun") }
             }
+        }
+
+        uiState.sudahLogin -> key(uiState.idSesi) {
+            NavigasiPengguna(authViewModel)
+        }
+
+        else -> NavigasiMasuk(authViewModel)
+    }
+}
+
+@Composable
+private fun NavigasiMasuk(authViewModel: AuthViewModel) {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = "login") {
+        composable("login") {
+            LoginScreen(
+                authViewModel = authViewModel,
+                onRegisterClick = {
+                    if (!authViewModel.uiState.isLoading) {
+                        authViewModel.resetState()
+                        navController.navigate("register") { launchSingleTop = true }
+                    }
+                }
+            )
         }
 
         composable("register") {
@@ -72,9 +88,17 @@ fun AppNavigation() {
             )
         }
 
+    }
+}
+
+// Back stack akun lama dilepas ketika status login berubah.
+@Composable
+private fun NavigasiPengguna(authViewModel: AuthViewModel) {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = "home") {
         composable("home") {
             HomeScreen(
-                nama = uiState.nama,
+                nama = authViewModel.uiState.nama,
                 onMataPraktikum = {
                     navController.navigate("mata-praktikum")
                 },
@@ -94,16 +118,7 @@ fun AppNavigation() {
                     authViewModel.perbaruiNama(namaBaru)
                 },
 
-                onLogout = {
-                    authViewModel.logout()
-
-                    navController.navigate("login") {
-                        popUpTo("home") {
-                            inclusive = true
-                        }
-                        launchSingleTop = true
-                    }
-                }
+                onLogout = authViewModel::logout
             )
         }
 
