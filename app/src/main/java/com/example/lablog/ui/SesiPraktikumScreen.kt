@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,6 +55,11 @@ fun SesiPraktikumScreen(
 ) {
 
     val state = sesiViewModel.uiState
+
+    var pencarian by rememberSaveable(idMataPraktikum, mode) { mutableStateOf("") }
+    val hasilPencarian = remember(state.dataSesiPraktikum, pencarian) {
+        state.dataSesiPraktikum.cariSesi(pencarian)
+    }
 
     val modeKelolaSesi = mode == "sesi"
 
@@ -492,10 +498,17 @@ fun SesiPraktikumScreen(
                                 }
                             }
 
+                            item(key = "pencarian") {
+                                KolomPencarianPraktikum(
+                                    pencarian = pencarian,
+                                    onPencarianChange = { pencarian = it },
+                                    label = "Cari judul atau nomor pertemuan",
+                                    jumlahHasil = hasilPencarian.size
+                                )
+                            }
+
                             items(
-                                items = state.dataSesiPraktikum.sortedBy {
-                                    it.pertemuan
-                                },
+                                items = hasilPencarian,
                                 key = { it.id_sesi }
                             ) { sesi ->
 

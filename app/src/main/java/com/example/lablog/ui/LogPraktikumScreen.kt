@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,6 +52,11 @@ fun LogPraktikumScreen(
 ) {
 
     val state = logViewModel.uiState
+
+    var pencarian by rememberSaveable(idSesi, mode) { mutableStateOf("") }
+    val hasilPencarian = remember(state.dataLogPraktikum, pencarian) {
+        state.dataLogPraktikum.cariLog(pencarian)
+    }
 
     val modeKelolaLog = mode != "dokumentasi"
 
@@ -458,8 +464,17 @@ fun LogPraktikumScreen(
                                 }
                             }
 
+                            item(key = "pencarian") {
+                                KolomPencarianPraktikum(
+                                    pencarian = pencarian,
+                                    onPencarianChange = { pencarian = it },
+                                    label = "Cari judul kegiatan",
+                                    jumlahHasil = hasilPencarian.size
+                                )
+                            }
+
                             items(
-                                items = state.dataLogPraktikum,
+                                items = hasilPencarian,
                                 key = { it.id_log }
                             ) { log ->
 
